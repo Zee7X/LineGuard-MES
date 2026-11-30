@@ -67,7 +67,7 @@ class _AuditPageViewState extends ConsumerState<AuditPageView> {
     final data = ref.watch(auditProvider(_filter));
     final canVerify = ref.watch(permissionsProvider).auditVerify;
 
-    return ListView(padding: const EdgeInsets.all(8), children: [
+    return ListView(padding: EdgeInsets.zero, children: [
       Card(
         child: Padding(
           padding: const EdgeInsets.all(12),

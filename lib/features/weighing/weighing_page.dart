@@ -39,7 +39,7 @@ class _WeighingPageState extends ConsumerState<WeighingPage> {
     final perms = ref.watch(permissionsProvider);
 
     return LayoutBuilder(builder: (context, c) {
-      final list = ListView(padding: const EdgeInsets.all(8), children: [
+      final list = ListView(padding: EdgeInsets.zero, children: [
         SectionTitle('Open production orders', trailing: perms.createOrder
             ? FilledButton.icon(onPressed: _createOrder, icon: const Icon(Icons.add), label: const Text('New order'))
             : null),
@@ -83,12 +83,12 @@ class _WeighingPageState extends ConsumerState<WeighingPage> {
 
       final selected = orders.value?.where((b) => b.id == _selectedId).firstOrNull;
       final panel = selected == null
-          ? const Center(child: Text('Select an order to weigh'))
+          ? const EmptyPane(icon: Icons.scale_outlined, title: 'Select an order to weigh', subtitle: 'Pick a production order on the left, place the material and capture when the scale is STABLE.')
           : _WeighPanel(key: ValueKey(selected.id), batch: selected, onDone: () => setState(() => _selectedId = null));
 
       return c.maxWidth > 1000
-          ? Row(children: [SizedBox(width: 460, child: list), const VerticalDivider(width: 1), Expanded(child: panel)])
-          : Column(children: [Expanded(child: list), if (selected != null) SizedBox(height: 420, child: panel)]);
+          ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [SizedBox(width: 460, child: list), const SizedBox(width: 14), Expanded(child: PanelCard(child: panel))])
+          : Column(children: [Expanded(child: list), if (selected != null) SizedBox(height: 440, child: PanelCard(child: panel))]);
     });
   }
 
@@ -206,20 +206,20 @@ class _WeighPanelState extends ConsumerState<_WeighPanel> {
         const SizedBox(height: 16),
         Expanded(
           child: Card(
-            color: Colors.black,
+            color: LgColors.ink,
             child: Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(
                   '${weight.toStringAsFixed(3)} kg',
-                  style: TextStyle(fontSize: 64, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: stable ? Colors.greenAccent : Colors.amber),
+                  style: TextStyle(fontSize: 64, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: stable ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24)),
                 ),
                 const SizedBox(height: 8),
                 StatusChip(!hasLoad ? 'NO LOAD' : (stable ? 'STABLE' : 'SETTLING…'), stable && hasLoad ? LgColors.running : LgColors.warning),
                 if (hasLoad) ...[
                   const SizedBox(height: 8),
                   Text('Variance ${variance.toStringAsFixed(3)}%',
-                      style: TextStyle(fontSize: 20, color: inTol ? LgColors.running : LgColors.fault)),
-                  if (!inTol) const Text('OUT OF TOLERANCE — supervisor override required', style: TextStyle(color: LgColors.fault)),
+                      style: TextStyle(fontSize: 20, color: inTol ? const Color(0xFF4ADE80) : const Color(0xFFF87171))),
+                  if (!inTol) const Text('OUT OF TOLERANCE — supervisor override required', style: TextStyle(color: Color(0xFFF87171))),
                 ],
               ]),
             ),

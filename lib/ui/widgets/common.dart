@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/realtime/plant_hub.dart';
+import '../theme.dart';
+import 'cards.dart';
 
 final _local = DateFormat('yyyy-MM-dd HH:mm:ss');
 String fmtTime(DateTime? utc) => utc == null ? '-' : _local.format(utc.toLocal());
@@ -17,8 +19,8 @@ String pct(double v) => '${(v * 100).toStringAsFixed(1)}%';
 void showError(BuildContext context, Object error) {
   final e = ApiException.from(error);
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    backgroundColor: Theme.of(context).colorScheme.errorContainer,
-    content: Text(e.toString(), style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer)),
+    backgroundColor: LgColors.fault,
+    content: Text(e.toString(), style: const TextStyle(color: Colors.white)),
   ));
 }
 
@@ -56,35 +58,33 @@ class ConnectionBanner extends ConsumerWidget {
     final status = ref.watch(hubStatusProvider).value ?? HubStatus.connecting;
     if (status == HubStatus.connected) return const SizedBox.shrink();
     final (color, text) = switch (status) {
-      HubStatus.offline => (Colors.red.shade800, 'OFFLINE MODE — server unreachable, retrying automatically. Live data is paused.'),
-      HubStatus.reconnecting => (Colors.orange.shade800, 'RECONNECTING to the LineGuard server…'),
-      _ => (Colors.blueGrey.shade700, 'Connecting to live data…'),
+      HubStatus.offline => (LgColors.fault, 'OFFLINE MODE — server unreachable, retrying automatically. Live data is paused.'),
+      HubStatus.reconnecting => (LgColors.warning, 'Reconnecting to the LineGuard server…'),
+      _ => (LgColors.inkSoft, 'Connecting to live data…'),
     };
-    return Material(
-      color: color,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
         child: Row(children: [
-          const Icon(Icons.wifi_off, color: Colors.white, size: 18),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+          Icon(status == HubStatus.offline ? Icons.wifi_off : Icons.sync, color: color, size: 18),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: TextStyle(color: Color.lerp(color, Colors.black, 0.3), fontWeight: FontWeight.w600))),
         ]),
       ),
     );
   }
 }
 
+/// Status badge (kept for existing call sites); same look as [StatusPill].
 class StatusChip extends StatelessWidget {
   const StatusChip(this.label, this.color, {super.key});
   final String label;
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.2), border: Border.all(color: color), borderRadius: BorderRadius.circular(4)),
-        child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12)),
-      );
+  Widget build(BuildContext context) => StatusPill(label, color, dense: true);
 }
 
 class SectionTitle extends StatelessWidget {
@@ -94,10 +94,47 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
+        padding: const EdgeInsets.fromLTRB(6, 14, 6, 8),
         child: Row(children: [
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold))),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
           ?trailing,
         ]),
+      );
+}
+
+/// White rounded container for the detail side of master/detail pages.
+class PanelCard extends StatelessWidget {
+  const PanelCard({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(color: LgColors.surface, borderRadius: BorderRadius.circular(LgRadius.card)),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      );
+}
+
+/// Friendly empty state (icon chip + title + hint).
+class EmptyPane extends StatelessWidget {
+  const EmptyPane({super.key, required this.icon, required this.title, this.subtitle});
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            IconChip(icon, size: 64, color: LgColors.primary),
+            const SizedBox(height: 14),
+            Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+            if (subtitle != null) ...[
+              const SizedBox(height: 4),
+              Text(subtitle!, textAlign: TextAlign.center, style: const TextStyle(color: LgColors.inkSoft)),
+            ],
+          ]),
+        ),
       );
 }

@@ -55,7 +55,7 @@ class _DowntimePageState extends ConsumerState<DowntimePage> {
       builder: (list) {
         final open = list.where((d) => d.isOpen).toList();
         final closed = list.where((d) => !d.isOpen).toList();
-        return ListView(padding: const EdgeInsets.all(8), children: [
+        return ListView(padding: EdgeInsets.zero, children: [
           SectionTitle('Open downtime (${open.length})'),
           if (open.isEmpty) const Card(child: ListTile(leading: Icon(Icons.check_circle, color: LgColors.running), title: Text('All machines available'))),
           for (final d in open)
