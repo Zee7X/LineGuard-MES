@@ -49,21 +49,17 @@ class AlarmTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final color = LgColors.forSeverity(alert.severity);
-    return Card(
-      child: ListTile(
-        leading: Icon(alert.isAcknowledged ? Icons.notifications_none : Icons.notification_important, color: color),
-        title: Text('${alert.machineCode} · ${alert.metricName} ${alert.recordedValue.toStringAsFixed(2)} > ${alert.thresholdValue.toStringAsFixed(1)}'),
-        subtitle: Text(alert.isAcknowledged
-            ? '${fmtTime(alert.createdAtUtc)} · acknowledged ${fmtTime(alert.acknowledgedAtUtc)}: ${alert.acknowledgementNotes ?? ''}'
-            : '${fmtTime(alert.createdAtUtc)} · line ${alert.lineArea}'),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          StatusChip(alert.severity.name, color),
-          if (canAck && !alert.isAcknowledged) ...[
-            const SizedBox(width: 8),
-            FilledButton(onPressed: () => acknowledgeAlert(context, ref, alert), child: const Text('Acknowledge')),
-          ],
-        ]),
-      ),
+    return ActionTile(
+      leading: Icon(alert.isAcknowledged ? Icons.notifications_none : Icons.notification_important, color: color),
+      title: Text('${alert.machineCode} · ${alert.metricName} ${alert.recordedValue.toStringAsFixed(2)} > ${alert.thresholdValue.toStringAsFixed(1)}'),
+      subtitle: Text(alert.isAcknowledged
+          ? '${fmtTime(alert.createdAtUtc)} · acknowledged ${fmtTime(alert.acknowledgedAtUtc)}: ${alert.acknowledgementNotes ?? ''}'
+          : '${fmtTime(alert.createdAtUtc)} · line ${alert.lineArea}'),
+      badge: StatusChip(alert.severity.name, color),
+      actions: [
+        if (canAck && !alert.isAcknowledged)
+          FilledButton(onPressed: () => acknowledgeAlert(context, ref, alert), child: const Text('Acknowledge')),
+      ],
     );
   }
 }

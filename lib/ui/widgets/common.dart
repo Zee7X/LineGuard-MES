@@ -108,8 +108,9 @@ class PanelCard extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(color: LgColors.surface, borderRadius: BorderRadius.circular(LgRadius.card)),
+  Widget build(BuildContext context) => Material(
+        color: LgColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LgRadius.card)),
         clipBehavior: Clip.antiAlias,
         child: child,
       );
@@ -135,6 +136,62 @@ class EmptyPane extends StatelessWidget {
               Text(subtitle!, textAlign: TextAlign.center, style: const TextStyle(color: LgColors.inkSoft)),
             ],
           ]),
+        ),
+      );
+}
+
+/// List row card with actions. On wide cards the actions sit on the right; on narrow cards they move below the
+/// text so titles never get squeezed (ListTile.trailing would shrink the title to a few characters per line).
+class ActionTile extends StatelessWidget {
+  const ActionTile({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.leading,
+    this.badge,
+    this.actions = const [],
+    this.color,
+    this.onTap,
+  });
+
+  final Widget title;
+  final Widget? subtitle;
+  final Widget? leading;
+  final Widget? badge;
+  final List<Widget> actions;
+  final Color? color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        color: color,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: LayoutBuilder(builder: (context, c) {
+              final wide = c.maxWidth >= 560;
+              final text = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                DefaultTextStyle.merge(style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600), child: title),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  DefaultTextStyle.merge(style: const TextStyle(fontSize: 13, color: LgColors.inkSoft), child: subtitle!),
+                ],
+              ]);
+              final head = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (leading != null) ...[Padding(padding: const EdgeInsets.only(top: 2), child: leading), const SizedBox(width: 12)],
+                Expanded(child: text),
+                if (badge != null) ...[const SizedBox(width: 8), badge!],
+                if (wide && actions.isNotEmpty) ...[const SizedBox(width: 12), ...actions],
+              ]);
+              if (wide || actions.isEmpty) return head;
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                head,
+                const SizedBox(height: 12),
+                Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: actions),
+              ]);
+            }),
+          ),
         ),
       );
 }

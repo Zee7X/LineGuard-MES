@@ -207,7 +207,12 @@ class DonutWithLegend extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        final s = [size, c.maxHeight, c.maxWidth * 0.42].reduce(min);
+        return _build(s);
+      });
+
+  Widget _build(double size) {
     final total = segments.fold<double>(0, (a, s) => a + s.value);
     return Row(children: [
       SizedBox(
@@ -227,12 +232,18 @@ class DonutWithLegend extends StatelessWidget {
             ),
             duration: Duration.zero,
           ),
-          Text(centerLabel, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: LgColors.inkSoft)),
+          Text(centerLabel, style: TextStyle(fontSize: size * 0.18, fontWeight: FontWeight.w600, color: LgColors.inkSoft)),
         ]),
       ),
       const SizedBox(width: 16),
       Expanded(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // Legend never overflows: it scales down when the card is short.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: SizedBox(
+            width: 170,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           for (final s in segments)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
@@ -243,7 +254,9 @@ class DonutWithLegend extends StatelessWidget {
                 Text(total == 0 ? '0%' : '${(100 * s.value / total).round()}%', style: const TextStyle(fontSize: 13, color: LgColors.inkSoft)),
               ]),
             ),
-        ]),
+            ]),
+          ),
+        ),
       ),
     ]);
   }

@@ -42,7 +42,10 @@ class Breakpoints {
 /// Role-aware app shell in the "bento" style: floating icon sidebar, welcome header with search, alarms bell and
 /// avatar menu; on phones a floating bottom bar with a "More" sheet.
 class HomeShell extends ConsumerStatefulWidget {
-  const HomeShell({super.key});
+  const HomeShell({super.key, this.initialPage});
+
+  /// Destination label to open first (defaults to the role's home page).
+  final String? initialPage;
 
   @override
   ConsumerState<HomeShell> createState() => _HomeShellState();
@@ -55,8 +58,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   void initState() {
     super.initState();
     // QC inspectors land on their queue.
-    if (ref.read(currentUserProvider)?.role == UserRole.QcInspector) {
-      final idx = _destinationsFor(ref.read(permissionsProvider)).indexWhere((d) => d.label == 'QC');
+    final start = widget.initialPage ?? (ref.read(currentUserProvider)?.role == UserRole.QcInspector ? 'QC' : null);
+    if (start != null) {
+      final idx = _destinationsFor(ref.read(permissionsProvider)).indexWhere((d) => d.label == start);
       if (idx >= 0) _index = idx;
     }
   }
@@ -283,7 +287,7 @@ class _TopBar extends ConsumerWidget {
     final phone = MediaQuery.sizeOf(context).width < Breakpoints.phone;
 
     final heading = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(title == 'Dashboard' ? 'Welcome back, $firstName' : title,
+      Text(title == 'Dashboard' ? (phone ? 'Hi, $firstName' : 'Welcome back, $firstName') : title,
           style: TextStyle(fontSize: phone ? 20 : 26, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis),
       Text('${user.role.label}${user.shift == null ? '' : ' · Shift ${user.shift!.number}'} · ${user.employeeId}',
           style: const TextStyle(color: LgColors.inkSoft, fontSize: 13)),

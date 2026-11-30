@@ -250,11 +250,9 @@ class _PlantStatusCard extends StatelessWidget {
     return LgCard(
       icon: Icons.factory_outlined,
       title: 'Plant Status',
+      trailing: StatusPill(ok ? 'All normal' : '${fault + warning} need attention', ok ? LgColors.running : LgColors.fault, dense: true),
       height: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-      child: Column(children: [
-        Expanded(
-          child: DonutWithLegend(
+      child: DonutWithLegend(
             size: 104,
             centerLabel: total == 0 ? '-' : '${(100 * running / total).round()}%',
             segments: [
@@ -263,21 +261,7 @@ class _PlantStatusCard extends StatelessWidget {
               DonutSegment('Fault / stop', fault.toDouble(), LgColors.fault),
               if (maint > 0) DonutSegment('Maintenance', maint.toDouble(), LgColors.maintenance),
             ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(color: (ok ? LgColors.running : LgColors.fault).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-          child: Row(children: [
-            Icon(ok ? Icons.check_circle_rounded : Icons.error_rounded, size: 18, color: ok ? LgColors.running : LgColors.fault),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(ok ? 'All machines running normally' : '${fault + warning} machine(s) need attention',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis),
-            ),
-          ]),
-        ),
-      ]),
+      ),
     );
   }
 }
@@ -399,7 +383,7 @@ class _AlarmsCard extends ConsumerWidget {
             : SingleChildScrollView(
                 child: LgTable(
                   columns: narrow ? const ['Machine', 'Value', 'Status'] : const ['Machine', 'Metric', 'Value / limit', 'Time', 'Status'],
-                  flex: narrow ? const [3, 3, 3] : const [3, 3, 3, 2, 3],
+                  flex: narrow ? const [3, 3, 4] : const [3, 3, 3, 2, 3],
                   rows: [
                     for (final a in list)
                       [
@@ -416,6 +400,8 @@ class _AlarmsCard extends ConsumerWidget {
                             IconButton(
                               tooltip: 'Acknowledge',
                               visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints.tightFor(width: 34, height: 34),
                               icon: const Icon(Icons.task_alt_rounded, size: 20),
                               onPressed: () => acknowledgeAlert(context, ref, a),
                             ),

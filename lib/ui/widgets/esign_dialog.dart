@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/lineguard_api.dart';
 import '../../core/api/models.dart';
+import 'password_field.dart';
 
 /// Electronic signature (21 CFR Part 11 style): re-enter password to obtain a single-use token for one action.
 /// With [coSign] another user (e.g. the supervisor) signs at this station by entering their own Employee ID.
@@ -83,13 +84,9 @@ class _SignatureDialogState extends ConsumerState<_SignatureDialog> {
             ),
             const SizedBox(height: 12),
           ],
-          TextField(
+          PasswordField(
             controller: _password,
             autofocus: !widget.coSign,
-            obscureText: true,
-            enableSuggestions: false,
-            autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Password'),
             onSubmitted: (_) => _submit(),
           ),
           if (_error != null) ...[

@@ -59,27 +59,23 @@ class _DowntimePageState extends ConsumerState<DowntimePage> {
           SectionTitle('Open downtime (${open.length})'),
           if (open.isEmpty) const Card(child: ListTile(leading: Icon(Icons.check_circle, color: LgColors.running), title: Text('All machines available'))),
           for (final d in open)
-            Card(
-              color: LgColors.fault.withValues(alpha: 0.15),
-              child: ListTile(
-                leading: const Icon(Icons.timer, color: LgColors.fault),
-                title: Text('${d.machineCode} · ${d.triggerState.name}'),
-                subtitle: Text('Since ${fmtTime(d.startedAtUtc)}'),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(fmtDuration(d.duration(now)), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, fontFeatures: [FontFeature.tabularFigures()])),
-                  if (canResolve) ...[
-                    const SizedBox(width: 12),
-                    FilledButton(onPressed: () => _resolve(d), child: const Text('Root cause & resolve')),
-                  ],
-                ]),
-              ),
+            ActionTile(
+              color: LgColors.fault.withValues(alpha: 0.12),
+              leading: const Icon(Icons.timer_outlined, color: LgColors.fault),
+              title: Text('${d.machineCode} · ${d.triggerState.name}'),
+              subtitle: Text('Since ${fmtTime(d.startedAtUtc)}'),
+              badge: Text(fmtDuration(d.duration(now)),
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
+              actions: [
+                if (canResolve) FilledButton(onPressed: () => _resolve(d), child: const Text('Root cause & resolve')),
+              ],
             ),
           const SectionTitle('Recent'),
           for (final d in closed)
             Card(
               child: ListTile(
                 title: Text('${d.machineCode} · ${d.reasonCategory?.name ?? '-'} · ${fmtDuration(d.duration(now))}'),
-                subtitle: Text('${fmtTime(d.startedAtUtc)} → ${fmtTime(d.endedAtUtc)}\n${d.notes ?? ''}'),
+                subtitle: Text('${fmtTime(d.startedAtUtc)} – ${fmtTime(d.endedAtUtc)}\n${d.notes ?? ''}'),
                 isThreeLine: true,
               ),
             ),

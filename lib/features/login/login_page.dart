@@ -7,6 +7,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/models.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/config.dart';
+import '../../ui/widgets/password_field.dart';
 
 /// FR-1.1 / FR-1.2: Employee ID + password, and the active shift for operators/supervisors.
 class LoginPage extends ConsumerStatefulWidget {
@@ -92,7 +93,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     final reason = auth is SignedOut ? auth.reason : null;
-    final server = ref.watch(serverUrlProvider).value ?? '';
 
     final formCard = Container(
       constraints: const BoxConstraints(maxWidth: 420),
@@ -104,11 +104,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(
-              child: Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(color: LgColors.primary, borderRadius: BorderRadius.circular(16)),
-                child: const Icon(Icons.precision_manufacturing_rounded, color: Colors.white, size: 30),
+              // Hidden support option: long-press the logo to change the server address (commissioning only).
+              child: GestureDetector(
+                onLongPress: _editServer,
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(color: LgColors.primary, borderRadius: BorderRadius.circular(16)),
+                  child: const Icon(Icons.precision_manufacturing_rounded, color: Colors.white, size: 30),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -133,14 +137,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
             ),
             const SizedBox(height: 12),
-            TextFormField(
+            PasswordField(
               controller: _password,
-              obscureText: true,
-              enableSuggestions: false,
-              autocorrect: false,
-              decoration: const InputDecoration(labelText: 'Password', prefixIcon: Icon(Icons.lock)),
               validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
-              onFieldSubmitted: (_) => _login(),
+              onSubmitted: (_) => _login(),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<ShiftCode?>(
@@ -166,8 +166,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   : const Icon(Icons.login),
               label: const Text('Sign in'),
             ),
-            const SizedBox(height: 12),
-            TextButton.icon(onPressed: _editServer, icon: const Icon(Icons.dns, size: 16), label: Text(server)),
           ],
         ),
       ),
