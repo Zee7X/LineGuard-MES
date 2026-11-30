@@ -51,15 +51,27 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - run: flutter pub get
-      - run: flutter build windows --release ${{ matrix.defines }}
-      - name: Zip
+      - name: Version from tag
         shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath lineguard-mes-${{ matrix.variant }}.zip
+        run: |
+          $tag = '${{ github.event.inputs.tag || github.ref_name }}'
+          "APP_VERSION=$($tag.TrimStart('v'))" >> $env:GITHUB_ENV
+      - run: flutter pub get
+      - run: flutter build windows --release --build-name=${{ env.APP_VERSION }} ${{ matrix.defines }}
+      - name: Download local demo server (backend release)
+        if: matrix.variant == 'windows-localdemo'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --repo ${{ github.repository_owner }}/LineGuard-MES-BE --pattern lineguard-api-windows-demo.zip --dir server
+      - name: Package zip + installer
+        shell: pwsh
+        run: |
+          $server = if ('${{ matrix.variant }}' -eq 'windows-localdemo') { 'server/lineguard-api-windows-demo.zip' } else { '' }
+          ./windows/installer/package.ps1 -Variant ${{ matrix.variant }} -Version $env:APP_VERSION -ServerZip $server
       - uses: actions/upload-artifact@v4
         with:
           name: lineguard-mes-${{ matrix.variant }}
-          path: lineguard-mes-${{ matrix.variant }}.zip
+          path: dist/*
 
   android:
     needs: test
@@ -96,7 +108,15 @@ jobs:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           name: LineGuard MES ${{ github.event.inputs.tag || github.ref_name }}
           generate_release_notes: true
+          body: |
+            **Windows (desktop HMI)** — download one installer and run it, no admin rights needed:
+            - `LineGuard-MES-Setup.exe`: connects to the hosted LineGuard server.
+            - `LineGuard-MES-LocalDemo-Setup.exe`: fully offline; installs the app **and** a local demo server (SQLite). Start "LineGuard Local Server" first, then "LineGuard MES Local Demo".
+
+            Portable zips (no install) are attached too. **Android (QC tablet):** `lineguard-qc-android.apk`.
           files: |
+            dist/LineGuard-MES-Setup.exe
+            dist/LineGuard-MES-LocalDemo-Setup.exe
             dist/lineguard-mes-windows.zip
             dist/lineguard-mes-windows-localdemo.zip
             dist/lineguard-qc-android.apk

@@ -72,14 +72,21 @@ with the debug key until you configure a release keystore.
 | Workflow | Trigger | Output |
 | --- | --- | --- |
 | `flutter-ci` | pull requests, `main` | analyze + tests, Windows and Android build check |
-| `release` | tag `v*` or manual run | GitHub Release with `lineguard-mes-windows.zip` (HTTPS server from the `LINEGUARD_API` repo variable), `lineguard-mes-windows-localdemo.zip` (talks to `http://localhost:5080`) and `lineguard-qc-android.apk` |
+| `release` | tag `v*` or manual run | GitHub Release with `LineGuard-MES-Setup.exe`, `LineGuard-MES-LocalDemo-Setup.exe` (app + local server), portable zips and `lineguard-qc-android.apk` |
 | `pages` | push to `main` | Web test build at https://zee7x.github.io/LineGuard-MES/ |
 
 Builds point to the hosted test API `https://lineguard-api-9bgq.onrender.com` (Render + Neon) unless the `LINEGUARD_API` repository variable overrides it.
 
-**Testing locally with the `.exe`:** download `lineguard-api-windows-demo.zip` from the
-[backend releases](https://github.com/Zee7X/LineGuard-MES-BE/releases) and run `run-demo.cmd` (API + SQLite file
-database, nothing to install). Then extract `lineguard-mes-windows-localdemo.zip` and start `lineguard_mes.exe`.
+**Windows installers (recommended):** every release has two `Setup.exe` files. They install per user (no admin
+rights), add Start-menu/desktop shortcuts and an uninstaller, and bundle the Visual C++ runtime.
+
+- `LineGuard-MES-Setup.exe`: the desktop HMI, connected to the hosted server.
+- `LineGuard-MES-LocalDemo-Setup.exe`: fully offline demo. Installs the app **and** the local API server
+  (SQLite file database, from the latest [backend release](https://github.com/Zee7X/LineGuard-MES-BE/releases)).
+  Start **LineGuard Local Server** first (it asks once for the demo password), then **LineGuard MES Local Demo**.
+
+Portable zips (`lineguard-mes-windows*.zip`) are still attached for running without installing. The installers are
+not code-signed yet, so Windows SmartScreen shows "Windows protected your PC" → **More info → Run anyway**.
 
 **Web build (GitHub Pages):** the page is served over HTTPS, so the browser can only reach an API that is also
 HTTPS and allows the `https://zee7x.github.io` origin (CORS), e.g. the Render + Neon setup described in the backend
