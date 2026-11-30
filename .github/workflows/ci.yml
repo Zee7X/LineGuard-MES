@@ -40,10 +40,13 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build windows --release --dart-define=LINEGUARD_API=${{ vars.LINEGUARD_API || 'https://lineguard-api-9bgq.onrender.com' }}
+      - name: Package zip + installer
+        shell: pwsh
+        run: ./windows/installer/package.ps1 -Variant windows -Version 0.0.0-ci.${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
           name: lineguard-mes-windows
-          path: build/windows/x64/runner/Release/
+          path: dist/*
 
   android:
     needs: analyze-test
@@ -54,6 +57,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle # fewer Maven Central downloads (avoids HTTP 429 rate limits)
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
