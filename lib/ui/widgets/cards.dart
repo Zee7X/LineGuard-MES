@@ -105,6 +105,9 @@ class ScoreBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = value.clamp(0.0, 1.0);
+    if (v <= 0.005) {
+      return Container(height: height, decoration: BoxDecoration(color: color.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(8)));
+    }
     return LayoutBuilder(builder: (context, c) {
       final w = c.maxWidth;
       return SizedBox(
@@ -275,9 +278,15 @@ class Sparkline extends StatelessWidget {
     if (values.length < 2) {
       return const Center(child: Text('Waiting for data…', style: TextStyle(color: LgColors.inkSoft, fontSize: 12)));
     }
-    final all = [...values, ?threshold];
-    final lo = all.reduce(min), hi = all.reduce(max);
-    final pad = max(0.5, (hi - lo) * 0.2);
+    // Scale to the data so small process variations stay visible; draw the limit only when it is close enough.
+    var lo = values.reduce(min), hi = values.reduce(max);
+    final mean = values.reduce((a, b) => a + b) / values.length;
+    final pad = max((hi - lo) * 0.25, max(mean.abs() * 0.01, 0.05));
+    final showLimit = threshold != null && threshold! - hi <= max(hi - lo, mean.abs() * 0.04);
+    if (showLimit) {
+      lo = min(lo, threshold!);
+      hi = max(hi, threshold!);
+    }
     return LineChart(
       duration: Duration.zero,
       LineChartData(
@@ -289,7 +298,7 @@ class Sparkline extends StatelessWidget {
         borderData: FlBorderData(show: false),
         titlesData: const FlTitlesData(show: false),
         lineTouchData: const LineTouchData(enabled: false),
-        extraLinesData: threshold == null
+        extraLinesData: !showLimit
             ? null
             : ExtraLinesData(horizontalLines: [HorizontalLine(y: threshold!, color: LgColors.fault, strokeWidth: 1.5, dashArray: [5, 4])]),
         lineBarsData: [

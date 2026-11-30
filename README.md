@@ -15,7 +15,7 @@ Light "bento" design (Outfit font bundled offline): floating icon sidebar on des
 | ![Dashboard desktop](docs/screenshots/dashboard-desktop.png) | ![Dashboard tablet](docs/screenshots/dashboard-tablet.png) | ![Dashboard phone](docs/screenshots/dashboard-phone.png) |
 | ![Login](docs/screenshots/login-desktop.png) | ![QC tablet](docs/screenshots/qc-tablet.png) | |
 
-Regenerate with `SCREENSHOTS_DIR=build/screenshots flutter test test/screenshot_test.dart` (sample data, no backend).
+Regenerate with `SCREENSHOTS_DIR=build/screenshots flutter test test/layout_test.dart` (sample data, no backend). App icons: `python3 tool/generate_icons.py <MaterialIcons-Regular.otf>`.
 
 ## Features
 

@@ -287,7 +287,7 @@ class _TopBar extends ConsumerWidget {
     final phone = MediaQuery.sizeOf(context).width < Breakpoints.phone;
 
     final heading = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(title == 'Dashboard' ? (phone ? 'Hi, $firstName' : 'Welcome back, $firstName') : title,
+      Text(title == 'Dashboard' ? (phone ? 'Hi, $firstName' : 'Welcome back, ${user.fullName}') : title,
           style: TextStyle(fontSize: phone ? 20 : 26, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis),
       Text('${user.role.label}${user.shift == null ? '' : ' · Shift ${user.shift!.number}'} · ${user.employeeId}',
           style: const TextStyle(color: LgColors.inkSoft, fontSize: 13)),

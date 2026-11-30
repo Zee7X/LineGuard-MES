@@ -148,8 +148,10 @@ class FakeMachines extends MachinesNotifier {
 }
 
 class FakeAlerts extends ActiveAlertsNotifier {
+  FakeAlerts([this.items]);
+  final List<AlertEvent>? items;
   @override
-  Future<List<AlertEvent>> build() async => activeAlerts;
+  Future<List<AlertEvent>> build() async => items ?? activeAlerts;
 }
 
 class FakeWindow extends TelemetryWindowNotifier {
@@ -182,17 +184,20 @@ class MemoryStore extends SecureStore {
   Future<String> deviceId() async => 'test';
 }
 
-List<Override> overridesFor(UserRole role) => [
+/// Start of shift: everything running, no alarms, nothing produced yet (the "empty" dashboard).
+List<Override> idleOverridesFor(UserRole role) => overridesFor(role, idle: true);
+
+List<Override> overridesFor(UserRole role, {bool idle = false}) => [
       secureStoreProvider.overrideWithValue(MemoryStore()),
       authControllerProvider.overrideWith(() => FakeAuth(userFor(role))),
       plantHubProvider.overrideWithValue(null),
       hubStatusProvider.overrideWith((ref) => Stream.value(HubStatus.connected)),
       machinesProvider.overrideWith(FakeMachines.new),
-      activeAlertsProvider.overrideWith(FakeAlerts.new),
+      activeAlertsProvider.overrideWith(() => FakeAlerts(idle ? const [] : null)),
       telemetryWindowProvider.overrideWith(FakeWindow.new),
       scaleProvider.overrideWith(FakeScale.new),
       downtimeProvider.overrideWith(FakeDowntime.new),
-      oeeProvider.overrideWith((ref) => Stream.value(oees)),
+      oeeProvider.overrideWith((ref) => Stream.value(idle ? [for (final m in machines) oee(m, 1, 0, 0, 0, 0)] : oees)),
       alarmHistoryProvider.overrideWith((ref) async => [...activeAlerts, alert('h1', machines[1], 'Pressure', 15.2, 15, AlertSeverity.WARNING, 120, acked: true)]),
       qcPendingProvider.overrideWith((ref) async => pendingQc),
       draftsProvider.overrideWith((ref) => Stream.value(const <DraftView>[])),

@@ -211,6 +211,7 @@ class Oee {
     required this.totalOutput,
     required this.goodOutput,
     required this.downtimeSec,
+    this.pendingQcOutput = 0,
   });
   final String machineId;
   final String machineCode;
@@ -220,6 +221,7 @@ class Oee {
   final double oee;
   final int totalOutput;
   final int goodOutput;
+  final int pendingQcOutput;
   final double downtimeSec;
 
   factory Oee.fromJson(Map<String, dynamic> j) => Oee(
@@ -231,6 +233,7 @@ class Oee {
         oee: _num(j['oee']),
         totalOutput: j['totalOutput'] as int,
         goodOutput: j['goodOutput'] as int,
+        pendingQcOutput: (j['pendingQcOutput'] as int?) ?? 0,
         downtimeSec: _num(j['downtimeSec']),
       );
 }

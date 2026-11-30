@@ -32,6 +32,36 @@ final oeeProvider = StreamProvider.autoDispose<List<Oee>>((ref) async* {
 
 double _avg(Iterable<double> v) => v.isEmpty ? 0 : v.reduce((a, b) => a + b) / v.length;
 
+/// Plant-level shift KPIs. Performance, quality and OEE are null until something has been produced this shift,
+/// so an idle start of shift reads "no output yet" instead of a misleading 0 %.
+class _PlantKpi {
+  _PlantKpi(List<Oee> list)
+      : machines = list.length,
+        total = list.fold(0, (a, o) => a + o.totalOutput),
+        good = list.fold(0, (a, o) => a + o.goodOutput),
+        pending = list.fold(0, (a, o) => a + o.pendingQcOutput),
+        downtimeMin = list.fold<double>(0, (a, o) => a + o.downtimeSec) / 60,
+        availability = list.isEmpty ? null : _avg(list.map((o) => o.availability)),
+        _perf = _avg(list.map((o) => o.performance)),
+        _oee = _avg(list.map((o) => o.oee));
+
+  final int machines;
+  final int total;
+  final int good;
+  final int pending;
+  final double downtimeMin;
+  final double? availability;
+  final double _perf;
+  final double _oee;
+
+  bool get hasOutput => total > 0;
+  double? get performance => hasOutput ? _perf : null;
+  double? get quality => hasOutput ? good / total : null;
+  double? get oee => hasOutput ? _oee : null;
+}
+
+String _pctOrDash(double? v) => v == null ? '–' : pct(v);
+
 /// FR-3.1/3.2/3.4 in a bento layout: KPI tiles, plant status, live trends, alarms and the machine table.
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
@@ -64,9 +94,13 @@ class DashboardPage extends ConsumerWidget {
           final live = _LiveDetailCard(overview: selected);
 
           if (w >= 1200) {
+            // KPI row + trends/alarms row fill the first screen; machines and live charts follow when scrolling.
+            final h = c.maxHeight.isFinite ? c.maxHeight : 800.0;
+            final row1 = ((h - gap) * 0.27).clamp(196.0, 220.0);
+            final row2 = (h - row1 - gap).clamp(330.0, 520.0);
             return ListView(padding: EdgeInsets.zero, children: [
               SizedBox(
-                height: 200,
+                height: row1,
                 child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Expanded(child: oee),
                   const SizedBox(width: gap),
@@ -79,7 +113,7 @@ class DashboardPage extends ConsumerWidget {
               ),
               const SizedBox(height: gap),
               SizedBox(
-                height: 360,
+                height: row2,
                 child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Expanded(
                     flex: 5,
@@ -117,9 +151,9 @@ class DashboardPage extends ConsumerWidget {
               const SizedBox(height: gap),
               pair(temp, pressure, 180),
               const SizedBox(height: gap),
-              SizedBox(height: 170, child: output),
+              SizedBox(height: 220, child: output),
               const SizedBox(height: gap),
-              SizedBox(height: 320, child: alarms),
+              SizedBox(height: 340, child: alarms),
               const SizedBox(height: gap),
               table,
               const SizedBox(height: gap),
@@ -143,7 +177,7 @@ class DashboardPage extends ConsumerWidget {
             const SizedBox(height: gap),
             SizedBox(height: 190, child: availability),
             const SizedBox(height: gap),
-            SizedBox(height: 170, child: output),
+            SizedBox(height: 220, child: output),
             const SizedBox(height: gap),
             table,
           ]);
@@ -158,19 +192,26 @@ class DashboardPage extends ConsumerWidget {
 class _OeeScoreCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(oeeProvider).value ?? const <Oee>[];
-    final v = _avg(list.map((o) => o.oee));
-    final score = (v * 100).round();
-    final label = v >= 0.85 ? 'World class' : v >= 0.6 ? 'Good' : v >= 0.4 ? 'Fair' : 'Needs attention';
+    final kpi = _PlantKpi(ref.watch(oeeProvider).value ?? const <Oee>[]);
+    final v = kpi.oee;
+    final label = v == null
+        ? 'No output yet this shift'
+        : v >= 0.85
+            ? 'World class'
+            : v >= 0.6
+                ? 'Good'
+                : v >= 0.4
+                    ? 'Fair'
+                    : 'Needs attention';
     return LgCard(
       icon: Icons.speed_rounded,
       title: 'OEE Score',
       trailing: const Text('this shift', style: TextStyle(color: LgColors.inkSoft, fontSize: 12)),
       height: double.infinity,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        BigValue('$score', suffix: '/100', caption: label),
+        BigValue(v == null ? '—' : '${(v * 100).round()}', suffix: v == null ? null : '/100', caption: label, color: v == null ? LgColors.inkSoft : null),
         const Spacer(),
-        ScoreBar(value: v),
+        ScoreBar(value: v ?? 0),
       ]),
     );
   }
@@ -179,10 +220,8 @@ class _OeeScoreCard extends ConsumerWidget {
 class _AvailabilityCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(oeeProvider).value ?? const <Oee>[];
-    final a = _avg(list.map((o) => o.availability));
-    final q = _avg(list.map((o) => o.quality));
-    final p = _avg(list.map((o) => o.performance));
+    final kpi = _PlantKpi(ref.watch(oeeProvider).value ?? const <Oee>[]);
+    final a = kpi.availability ?? 0;
     return LgCard(
       icon: Icons.timelapse_rounded,
       title: 'Availability',
@@ -193,7 +232,8 @@ class _AvailabilityCard extends ConsumerWidget {
         const Spacer(),
         GradientScale(value: a, labels: const ['Poor', 'Fair', 'Good', 'World class']),
         const SizedBox(height: 8),
-        Text('Performance ${pct(p)} · Quality ${pct(q)}', style: const TextStyle(fontSize: 12, color: LgColors.inkSoft)),
+        Text('Performance ${_pctOrDash(kpi.performance)} · Quality ${_pctOrDash(kpi.quality)}',
+            style: const TextStyle(fontSize: 12, color: LgColors.inkSoft)),
       ]),
     );
   }
@@ -323,20 +363,24 @@ class _TrendCardState extends ConsumerState<_TrendCard> {
 class _OutputCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(oeeProvider).value ?? const <Oee>[];
-    final total = list.fold<int>(0, (a, o) => a + o.totalOutput);
-    final good = list.fold<int>(0, (a, o) => a + o.goodOutput);
-    final downtimeMin = list.fold<double>(0, (a, o) => a + o.downtimeSec) / 60;
-    Widget row(IconData icon, String label, String value) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
+    final kpi = _PlantKpi(ref.watch(oeeProvider).value ?? const <Oee>[]);
+    Widget tile(IconData icon, String label, String value, {Color? color}) => Expanded(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: LgColors.surfaceMuted, borderRadius: BorderRadius.circular(14)),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(color: LgColors.surfaceMuted, borderRadius: BorderRadius.circular(16)),
             child: Row(children: [
-              Icon(icon, size: 18),
+              Icon(icon, size: 20, color: color ?? LgColors.ink),
               const SizedBox(width: 10),
-              Expanded(child: Text(label)),
-              Text(value, style: const TextStyle(color: LgColors.inkSoft)),
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: color ?? LgColors.ink)),
+                  ),
+                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: LgColors.inkSoft)),
+                ]),
+              ),
             ]),
           ),
         );
@@ -344,12 +388,24 @@ class _OutputCard extends ConsumerWidget {
       title: 'Shift output',
       icon: Icons.inventory_2_outlined,
       height: double.infinity,
-      child: SingleChildScrollView(
-        child: Column(children: [
-          row(Icons.verified_outlined, 'Batches released (QC PASS)', '$good of $total'),
-          row(Icons.timer_off_outlined, 'Downtime this shift', '${downtimeMin.toStringAsFixed(1)} min'),
-        ]),
-      ),
+      child: Column(children: [
+        Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            tile(Icons.scale_outlined, 'Lots weighed', '${kpi.total}'),
+            const SizedBox(width: 10),
+            tile(Icons.verified_outlined, 'Released (QC PASS)', '${kpi.good}', color: kpi.good > 0 ? LgColors.running : null),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            tile(Icons.hourglass_top_rounded, 'Waiting for QC', '${kpi.pending}', color: kpi.pending > 0 ? LgColors.maintenance : null),
+            const SizedBox(width: 10),
+            tile(Icons.timer_off_outlined, 'Downtime', '${kpi.downtimeMin.toStringAsFixed(0)} min',
+                color: kpi.downtimeMin > 0 ? LgColors.fault : null),
+          ]),
+        ),
+      ]),
     );
   }
 }
@@ -373,13 +429,7 @@ class _AlarmsCard extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => const Center(child: Text('Alarms unavailable')),
         data: (list) => list.isEmpty
-            ? const Center(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.check_circle_rounded, color: LgColors.running, size: 40),
-                  SizedBox(height: 8),
-                  Text('No active alarms', style: TextStyle(color: LgColors.inkSoft)),
-                ]),
-              )
+            ? const _AllClear()
             : SingleChildScrollView(
                 child: LgTable(
                   columns: narrow ? const ['Machine', 'Value', 'Status'] : const ['Machine', 'Metric', 'Value / limit', 'Time', 'Status'],
@@ -412,6 +462,49 @@ class _AlarmsCard extends ConsumerWidget {
               ),
       ),
     );
+  }
+}
+
+/// Shown instead of an empty alarm table: an "all clear" banner plus the most recent (acknowledged) alarms.
+class _AllClear extends ConsumerWidget {
+  const _AllClear();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final recent = (ref.watch(alarmHistoryProvider).value ?? const <AlertEvent>[]).take(6).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(color: LgColors.running.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
+        child: const Row(children: [
+          Icon(Icons.check_circle_rounded, color: LgColors.running),
+          SizedBox(width: 10),
+          Expanded(child: Text('All clear — no active alarms', style: TextStyle(fontWeight: FontWeight.w600))),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      const Text('Recent alarms', style: TextStyle(color: LgColors.inkSoft, fontSize: 12)),
+      const SizedBox(height: 4),
+      Expanded(
+        child: recent.isEmpty
+            ? const Center(child: Text('No alarms recorded yet', style: TextStyle(color: LgColors.inkSoft)))
+            : SingleChildScrollView(
+                child: LgTable(
+                  columns: const ['Machine', 'Metric', 'Value / limit', 'Time'],
+                  flex: const [3, 3, 3, 2],
+                  rows: [
+                    for (final a in recent)
+                      [
+                        Text(a.machineCode, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        Text(a.metricName),
+                        Text('${a.recordedValue.toStringAsFixed(1)} / ${a.thresholdValue.toStringAsFixed(0)}'),
+                        Text(fmtTime(a.createdAtUtc).substring(11, 16), style: const TextStyle(color: LgColors.inkSoft)),
+                      ],
+                  ],
+                ),
+              ),
+      ),
+    ]);
   }
 }
 
