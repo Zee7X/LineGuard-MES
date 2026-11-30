@@ -1,6 +1,7 @@
-import 'dart:io';
+import 'dart:io' show Platform;
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +37,13 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     try {
       final bytes = await ref.read(apiProvider).exportShiftReport(format, shift: _key.shift, date: _key.date);
       final name = 'shift-report-${_key.date ?? DateFormat('yyyyMMdd').format(DateTime.now())}-${_shift?.name ?? 'current'}.$format';
+      final mime = format == 'pdf' ? 'application/pdf' : 'text/csv';
+      final file = XFile.fromData(bytes, name: name, mimeType: mime);
+      if (kIsWeb) {
+        await file.saveTo(name); // browser download
+        if (mounted) showOk(context, 'Downloaded $name');
+        return;
+      }
       String? path;
       if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
         final loc = await getSaveLocation(suggestedName: name, acceptedTypeGroups: [XTypeGroup(label: format.toUpperCase(), extensions: [format])]);
@@ -45,7 +53,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
         path = '${dir.path}${Platform.pathSeparator}$name';
       }
       if (path == null) return;
-      await File(path).writeAsBytes(bytes, flush: true);
+      await file.saveTo(path);
       if (mounted) showOk(context, 'Saved $path');
     } catch (e) {
       if (mounted) showError(context, e);

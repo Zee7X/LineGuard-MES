@@ -1,0 +1,102 @@
+name: release
+
+# Push a tag like v0.1.0 (or run manually) to build the Windows .exe packages and the Android APK
+# and publish them as a GitHub Release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to create (e.g. v0.1.0)'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: 3.50.1
+  API_URL: ${{ vars.LINEGUARD_API || 'https://localhost:7080' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          # Production HMI: HTTPS server from the LINEGUARD_API repository variable.
+          - variant: windows
+            defines: --dart-define=LINEGUARD_API=${{ vars.LINEGUARD_API || 'https://localhost:7080' }}
+          # Local demo: talks to the backend demo package on http://localhost:5080 (plain HTTP allowed).
+          - variant: windows-localdemo
+            defines: --dart-define=LINEGUARD_API=http://localhost:5080 --dart-define=LINEGUARD_ALLOW_INSECURE=true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release ${{ matrix.defines }}
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath lineguard-mes-${{ matrix.variant }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lineguard-mes-${{ matrix.variant }}
+          path: lineguard-mes-${{ matrix.variant }}.zip
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --release --dart-define=LINEGUARD_API=${{ env.API_URL }}
+      - run: cp build/app/outputs/flutter-apk/app-release.apk lineguard-qc-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lineguard-qc-android
+          path: lineguard-qc-android.apk
+
+  publish:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: LineGuard MES ${{ github.event.inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/lineguard-mes-windows.zip
+            dist/lineguard-mes-windows-localdemo.zip
+            dist/lineguard-qc-android.apk

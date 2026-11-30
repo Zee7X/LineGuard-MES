@@ -27,7 +27,12 @@ class QcDrafts extends Table {
 
 @DriftDatabase(tables: [QcDrafts])
 class DraftDatabase extends _$DraftDatabase {
-  DraftDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'lineguard_qc_drafts'));
+  DraftDatabase([QueryExecutor? executor]) : super(executor ??
+            driftDatabase(
+              name: 'lineguard_qc_drafts',
+              // Web build (GitHub Pages): SQLite compiled to WASM, files shipped in web/.
+              web: DriftWebOptions(sqlite3Wasm: Uri.parse('sqlite3.wasm'), driftWorker: Uri.parse('drift_worker.js')),
+            ));
 
   @override
   int get schemaVersion => 1;

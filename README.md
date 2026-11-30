@@ -56,6 +56,24 @@ Release builds: `flutter build windows --release` → `build/windows/x64/runner/
 and the APK as artifacts. Set the repository variable `LINEGUARD_API` to bake in your server URL. The APK is signed
 with the debug key until you configure a release keystore.
 
+## Downloads, CI/CD and web test build
+
+| Workflow | Trigger | Output |
+| --- | --- | --- |
+| `flutter-ci` | pull requests, `main` | analyze + tests, Windows and Android build check |
+| `release` | tag `v*` or manual run | GitHub Release with `lineguard-mes-windows.zip` (HTTPS server from the `LINEGUARD_API` repo variable), `lineguard-mes-windows-localdemo.zip` (talks to `http://localhost:5080`) and `lineguard-qc-android.apk` |
+| `pages` | push to `main` | Web test build at https://zee7x.github.io/LineGuard-MES/ |
+
+**Testing locally with the `.exe`:** download `lineguard-api-windows-demo.zip` from the
+[backend releases](https://github.com/Zee7X/LineGuard-MES-BE/releases) and run `run-demo.cmd` (API + SQLite file
+database, nothing to install). Then extract `lineguard-mes-windows-localdemo.zip` and start `lineguard_mes.exe`.
+
+**Web build (GitHub Pages):** the page is served over HTTPS, so the browser can only reach an API that is also
+HTTPS and allows the `https://zee7x.github.io` origin (CORS), e.g. the Render + Neon setup described in the backend
+README. Enter the API address with the server button on the login screen. On the web, tokens are kept by
+`flutter_secure_storage` in browser storage (encrypted with WebCrypto), which is weaker than the OS keystore: use the
+web build for testing only. Offline drafts use SQLite compiled to WASM (`web/sqlite3.wasm`, `web/drift_worker.js`).
+
 ## Tests
 
 ```bash
