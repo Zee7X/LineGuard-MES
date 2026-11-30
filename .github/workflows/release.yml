@@ -16,7 +16,7 @@ permissions:
 
 env:
   FLUTTER_VERSION: 3.50.1
-  API_URL: ${{ vars.LINEGUARD_API || 'https://localhost:7080' }}
+  API_URL: ${{ vars.LINEGUARD_API || 'https://lineguard-api-9bgq.onrender.com' }}
 
 jobs:
   test:
@@ -40,7 +40,7 @@ jobs:
         include:
           # Production HMI: HTTPS server from the LINEGUARD_API repository variable.
           - variant: windows
-            defines: --dart-define=LINEGUARD_API=${{ vars.LINEGUARD_API || 'https://localhost:7080' }}
+            defines: --dart-define=LINEGUARD_API=${{ vars.LINEGUARD_API || 'https://lineguard-api-9bgq.onrender.com' }}
           # Local demo: talks to the backend demo package on http://localhost:5080 (plain HTTP allowed).
           - variant: windows-localdemo
             defines: --dart-define=LINEGUARD_API=http://localhost:5080 --dart-define=LINEGUARD_ALLOW_INSECURE=true

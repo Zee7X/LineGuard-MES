@@ -26,7 +26,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build web --release --base-href /${{ github.event.repository.name }}/ --dart-define=LINEGUARD_API=${{ vars.LINEGUARD_API || 'https://localhost:7080' }} --dart-define=LINEGUARD_IDLE_LOCK_MINUTES=0
+      - run: flutter build web --release --base-href /${{ github.event.repository.name }}/ --dart-define=LINEGUARD_API=${{ vars.LINEGUARD_API || 'https://lineguard-api-9bgq.onrender.com' }} --dart-define=LINEGUARD_IDLE_LOCK_MINUTES=0
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
