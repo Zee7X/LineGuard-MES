@@ -8,6 +8,7 @@ import '../../core/realtime/live_data.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/esign_dialog.dart';
+import '../../ui/widgets/password_field.dart';
 
 final usersProvider = FutureProvider.autoDispose<List<UserAccount>>((ref) => ref.read(apiProvider).users());
 
@@ -17,19 +18,29 @@ class AdminPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => const DefaultTabController(
-        length: 2,
-        child: Column(children: [
-          TabBar(tabs: [Tab(text: 'Users & roles'), Tab(text: 'Machine thresholds')]),
-          Expanded(child: TabBarView(children: [_UsersTab(), _MachinesTab()])),
-        ]),
-      );
+    length: 2,
+    child: Column(
+      children: [
+        TabBar(
+          tabs: [
+            Tab(text: 'Users & roles'),
+            Tab(text: 'Machine thresholds'),
+          ],
+        ),
+        Expanded(child: TabBarView(children: [_UsersTab(), _MachinesTab()])),
+      ],
+    ),
+  );
 }
 
 class _UsersTab extends ConsumerWidget {
   const _UsersTab();
 
   Future<void> _edit(BuildContext context, WidgetRef ref, [UserAccount? user]) async {
-    final saved = await showDialog<bool>(context: context, builder: (_) => _UserDialog(user: user));
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => _UserDialog(user: user),
+    );
     if (saved == true) ref.invalidate(usersProvider);
   }
 
@@ -40,12 +51,18 @@ class _UsersTab extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Reset password — ${u.employeeId}'),
-        content: Form(key: key, child: TextFormField(controller: ctrl, obscureText: true, decoration: const InputDecoration(labelText: 'New password'), validator: _passwordRule)),
+        content: Form(
+          key: key,
+          child: PasswordField(controller: ctrl, label: 'New password', autofocus: true, validator: _passwordRule),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () {
-            if (key.currentState!.validate()) Navigator.pop(ctx, ctrl.text);
-          }, child: const Text('Reset')),
+          FilledButton(
+            onPressed: () {
+              if (key.currentState!.validate()) Navigator.pop(ctx, ctrl.text);
+            },
+            child: const Text('Reset'),
+          ),
         ],
       ),
     );
@@ -61,36 +78,84 @@ class _UsersTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final users = ref.watch(usersProvider);
-    return ListView(padding: EdgeInsets.zero, children: [
-      SectionTitle('Users', trailing: FilledButton.icon(onPressed: () => _edit(context, ref), icon: const Icon(Icons.person_add), label: const Text('Add user'))),
-      AsyncBody(
-        value: users,
-        onRetry: () => ref.invalidate(usersProvider),
-        builder: (list) => Column(children: [
-          for (final u in list)
-            Card(
-              child: ListTile(
-                leading: Icon(Icons.person, color: u.isActive ? null : Colors.grey),
-                title: Text('${u.employeeId} · ${u.fullName}'),
-                subtitle: Text('${u.role.label}${u.isActive ? '' : ' · INACTIVE'}${u.lockoutEndUtc != null && u.lockoutEndUtc!.isAfter(DateTime.now().toUtc()) ? ' · LOCKED until ${fmtTime(u.lockoutEndUtc)}' : ''}'),
-                trailing: Wrap(children: [
-                  if (u.lockoutEndUtc != null)
-                    IconButton(tooltip: 'Unlock', icon: const Icon(Icons.lock_open), onPressed: () async {
-                      try {
-                        await ref.read(apiProvider).unlockUser(u.id);
-                        ref.invalidate(usersProvider);
-                      } catch (e) {
-                        if (context.mounted) showError(context, e);
-                      }
-                    }),
-                  IconButton(tooltip: 'Reset password', icon: const Icon(Icons.password), onPressed: () => _resetPassword(context, ref, u)),
-                  IconButton(tooltip: 'Edit', icon: const Icon(Icons.edit), onPressed: () => _edit(context, ref, u)),
-                ]),
-              ),
-            ),
-        ]),
-      ),
-    ]);
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        SectionTitle(
+          'Users',
+          trailing: FilledButton.icon(
+            onPressed: () => _edit(context, ref),
+            icon: const Icon(Icons.person_add),
+            label: const Text('Add user'),
+          ),
+        ),
+        AsyncBody(
+          value: users,
+          onRetry: () => ref.invalidate(usersProvider),
+          builder: (list) => Column(
+            children: [
+              for (final u in list)
+                Card(
+                  child: ListTile(
+                    leading: Icon(Icons.person, color: u.isActive ? null : Colors.grey),
+                    title: Text('${u.employeeId} · ${u.fullName}'),
+                    subtitle: Text(
+                      '${u.role.label}${u.isActive ? '' : ' · INACTIVE'}${u.lockoutEndUtc != null && u.lockoutEndUtc!.isAfter(DateTime.now().toUtc()) ? ' · LOCKED until ${fmtTime(u.lockoutEndUtc)}' : ''}',
+                    ),
+                    trailing: MediaQuery.sizeOf(context).width < 600
+                        // Phones: one menu instead of three icons so the name keeps its width.
+                        ? PopupMenuButton<String>(
+                            tooltip: 'Actions',
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            color: LgColors.surface,
+                            onSelected: (v) async {
+                              if (v == 'edit') _edit(context, ref, u);
+                              if (v == 'reset') _resetPassword(context, ref, u);
+                              if (v == 'unlock') {
+                                try {
+                                  await ref.read(apiProvider).unlockUser(u.id);
+                                  ref.invalidate(usersProvider);
+                                } catch (e) {
+                                  if (context.mounted) showError(context, e);
+                                }
+                              }
+                            },
+                            itemBuilder: (_) => [
+                              const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                              const PopupMenuItem(value: 'reset', child: Text('Reset password')),
+                              if (u.lockoutEndUtc != null) const PopupMenuItem(value: 'unlock', child: Text('Unlock')),
+                            ],
+                          )
+                        : Wrap(
+                            children: [
+                              if (u.lockoutEndUtc != null)
+                                IconButton(
+                                  tooltip: 'Unlock',
+                                  icon: const Icon(Icons.lock_open),
+                                  onPressed: () async {
+                                    try {
+                                      await ref.read(apiProvider).unlockUser(u.id);
+                                      ref.invalidate(usersProvider);
+                                    } catch (e) {
+                                      if (context.mounted) showError(context, e);
+                                    }
+                                  },
+                                ),
+                              IconButton(
+                                tooltip: 'Reset password',
+                                icon: const Icon(Icons.password),
+                                onPressed: () => _resetPassword(context, ref, u),
+                              ),
+                              IconButton(tooltip: 'Edit', icon: const Icon(Icons.edit), onPressed: () => _edit(context, ref, u)),
+                            ],
+                          ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -148,29 +213,36 @@ class _UserDialogState extends ConsumerState<_UserDialog> {
         width: 400,
         child: Form(
           key: _key,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextFormField(
-              controller: _employee,
-              enabled: isNew,
-              decoration: const InputDecoration(labelText: 'Employee ID'),
-              validator: (v) => RegExp(r'^[A-Za-z0-9._-]{1,32}$').hasMatch(v ?? '') ? null : 'Letters, digits, . _ - (max 32)',
-            ),
-            const SizedBox(height: 12),
-            TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Full name'), validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<UserRole>(
-              isExpanded: true,
-              initialValue: _role,
-              decoration: const InputDecoration(labelText: 'Role'),
-              items: [for (final r in UserRole.values) DropdownMenuItem(value: r, child: Text(r.label))],
-              onChanged: (v) => setState(() => _role = v!),
-            ),
-            if (isNew) ...[
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _employee,
+                enabled: isNew,
+                decoration: const InputDecoration(labelText: 'Employee ID'),
+                validator: (v) => RegExp(r'^[A-Za-z0-9._-]{1,32}$').hasMatch(v ?? '') ? null : 'Letters, digits, . _ - (max 32)',
+              ),
               const SizedBox(height: 12),
-              TextFormField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: 'Initial password'), validator: _passwordRule),
-            ] else
-              SwitchListTile(value: _active, onChanged: (v) => setState(() => _active = v), title: const Text('Active')),
-          ]),
+              TextFormField(
+                controller: _name,
+                decoration: const InputDecoration(labelText: 'Full name'),
+                validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<UserRole>(
+                isExpanded: true,
+                initialValue: _role,
+                decoration: const InputDecoration(labelText: 'Role'),
+                items: [for (final r in UserRole.values) DropdownMenuItem(value: r, child: Text(r.label))],
+                onChanged: (v) => setState(() => _role = v!),
+              ),
+              if (isNew) ...[
+                const SizedBox(height: 12),
+                PasswordField(controller: _password, label: 'Initial password', validator: _passwordRule),
+              ] else
+                SwitchListTile(value: _active, onChanged: (v) => setState(() => _active = v), title: const Text('Active')),
+            ],
+          ),
         ),
       ),
       actions: [
@@ -185,10 +257,16 @@ class _MachinesTab extends ConsumerWidget {
   const _MachinesTab();
 
   Future<void> _edit(BuildContext context, WidgetRef ref, Machine m) async {
-    final values = await showDialog<(double, double, double)>(context: context, builder: (_) => _ThresholdDialog(machine: m));
+    final values = await showDialog<(double, double, double)>(
+      context: context,
+      builder: (_) => _ThresholdDialog(machine: m),
+    );
     if (values == null || !context.mounted) return;
-    final sig = await showSignatureDialog(context,
-        purpose: SignaturePurpose.MASTER_DATA_CHANGE, meaning: 'Change safety thresholds of ${m.code}');
+    final sig = await showSignatureDialog(
+      context,
+      purpose: SignaturePurpose.MASTER_DATA_CHANGE,
+      meaning: 'Change safety thresholds of ${m.code}',
+    );
     if (sig == null) return;
     try {
       await ref.read(apiProvider).updateThresholds(m, values.$1, values.$2, values.$3, sig.token);
@@ -204,17 +282,20 @@ class _MachinesTab extends ConsumerWidget {
     final machines = ref.watch(machinesProvider);
     return AsyncBody(
       value: machines,
-      builder: (list) => ListView(padding: EdgeInsets.zero, children: [
-        for (final o in list)
-          Card(
-            child: ListTile(
+      builder: (list) => ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          for (final o in list)
+            ActionTile(
               leading: Icon(Icons.precision_manufacturing, color: LgColors.forState(o.machine.status)),
               title: Text('${o.machine.code} · ${o.machine.name}'),
-              subtitle: Text('Max ${o.machine.maxTempC} °C · max ${o.machine.maxPressureBar} bar · ideal cycle ${o.machine.idealCycleTimeSec.toStringAsFixed(0)} s'),
-              trailing: FilledButton.tonal(onPressed: () => _edit(context, ref, o.machine), child: const Text('Edit (e-sign)')),
+              subtitle: Text(
+                'Max ${o.machine.maxTempC} °C · max ${o.machine.maxPressureBar} bar · ideal cycle ${o.machine.idealCycleTimeSec.toStringAsFixed(0)} s',
+              ),
+              actions: [FilledButton.tonal(onPressed: () => _edit(context, ref, o.machine), child: const Text('Edit (e-sign)'))],
             ),
-          ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -253,21 +334,42 @@ class _ThresholdDialogState extends State<_ThresholdDialog> {
       title: Text('Thresholds — ${widget.machine.code}'),
       content: Form(
         key: _key,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextFormField(controller: _temp, inputFormatters: f, decoration: const InputDecoration(labelText: 'Max temperature (°C)'), validator: (v) => _num(v, -50, 1500)),
-          const SizedBox(height: 12),
-          TextFormField(controller: _pressure, inputFormatters: f, decoration: const InputDecoration(labelText: 'Max pressure (bar)'), validator: (v) => _num(v, 0, 1000)),
-          const SizedBox(height: 12),
-          TextFormField(controller: _cycle, inputFormatters: f, decoration: const InputDecoration(labelText: 'Ideal cycle time (s)'), validator: (v) => _num(v, 0, 86400)),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: _temp,
+              inputFormatters: f,
+              decoration: const InputDecoration(labelText: 'Max temperature (°C)'),
+              validator: (v) => _num(v, -50, 1500),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _pressure,
+              inputFormatters: f,
+              decoration: const InputDecoration(labelText: 'Max pressure (bar)'),
+              validator: (v) => _num(v, 0, 1000),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _cycle,
+              inputFormatters: f,
+              decoration: const InputDecoration(labelText: 'Ideal cycle time (s)'),
+              validator: (v) => _num(v, 0, 86400),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(onPressed: () {
-          if (_key.currentState!.validate()) {
-            Navigator.pop(context, (double.parse(_temp.text), double.parse(_pressure.text), double.parse(_cycle.text)));
-          }
-        }, child: const Text('Continue to signature')),
+        FilledButton(
+          onPressed: () {
+            if (_key.currentState!.validate()) {
+              Navigator.pop(context, (double.parse(_temp.text), double.parse(_pressure.text), double.parse(_cycle.text)));
+            }
+          },
+          child: const Text('Continue to signature'),
+        ),
       ],
     );
   }

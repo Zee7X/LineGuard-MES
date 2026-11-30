@@ -12,6 +12,7 @@ import '../core/api/lineguard_api.dart';
 import '../core/api/models.dart';
 import '../core/auth/auth_controller.dart';
 import '../core/config.dart';
+import 'widgets/password_field.dart';
 
 /// FR-1.3: locks the shop-floor HMI after inactivity so nobody can act under the operator's account.
 /// Unlocking requires the session owner's password (verified server-side as an e-signature).
@@ -132,11 +133,9 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
             Text('Station locked', style: Theme.of(context).textTheme.headlineSmall),
             Text('Signed in as ${user?.fullName} (${user?.employeeId})'),
             const SizedBox(height: 24),
-            TextField(
+            PasswordField(
               controller: _password,
-              obscureText: true,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Password'),
               onSubmitted: (_) => _unlock(),
             ),
             if (_error != null) Padding(

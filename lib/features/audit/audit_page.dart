@@ -100,7 +100,7 @@ class _AuditPageViewState extends ConsumerState<AuditPageView> {
             ),
             OutlinedButton.icon(
               icon: const Icon(Icons.date_range),
-              label: Text(_range == null ? 'Any time' : '${_range!.start.toString().substring(0, 10)} → ${_range!.end.toString().substring(0, 10)}'),
+              label: Text(_range == null ? 'Any time' : '${_range!.start.toString().substring(0, 10)} – ${_range!.end.toString().substring(0, 10)}'),
               onPressed: () async {
                 final r = await showDateRangePicker(context: context, firstDate: DateTime(2024), lastDate: DateTime.now());
                 setState(() {

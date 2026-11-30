@@ -86,9 +86,27 @@ class _WeighingPageState extends ConsumerState<WeighingPage> {
           ? const EmptyPane(icon: Icons.scale_outlined, title: 'Select an order to weigh', subtitle: 'Pick a production order on the left, place the material and capture when the scale is STABLE.')
           : _WeighPanel(key: ValueKey(selected.id), batch: selected, onDone: () => setState(() => _selectedId = null));
 
-      return c.maxWidth > 1000
-          ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [SizedBox(width: 460, child: list), const SizedBox(width: 14), Expanded(child: PanelCard(child: panel))])
-          : Column(children: [Expanded(child: list), if (selected != null) SizedBox(height: 440, child: PanelCard(child: panel))]);
+      if (c.maxWidth > 1000) {
+        return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(width: 460, child: list),
+          const SizedBox(width: 14),
+          Expanded(child: PanelCard(child: panel)),
+        ]);
+      }
+      // Phones and portrait tablets: the selected order opens full-width with a back button.
+      if (selected == null) return list;
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => setState(() => _selectedId = null),
+            icon: const Icon(Icons.arrow_back_rounded),
+            label: const Text('Back to orders'),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Expanded(child: PanelCard(child: panel)),
+      ]);
     });
   }
 
@@ -198,54 +216,84 @@ class _WeighPanelState extends ConsumerState<_WeighPanel> {
     final inTol = variance.abs() <= b.tolerancePct;
     final hasLoad = weight > 0;
 
-    return Padding(
+    final display = Container(
+      decoration: BoxDecoration(color: LgColors.ink, borderRadius: BorderRadius.circular(LgRadius.card)),
       padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('${b.orderNumber} · ${b.productName}', style: Theme.of(context).textTheme.titleLarge),
-        Text('${b.machineCode} · target ${b.targetWeightKg.toStringAsFixed(3)} kg · tolerance ±${b.tolerancePct}%'),
-        const SizedBox(height: 16),
-        Expanded(
-          child: Card(
-            color: LgColors.ink,
-            child: Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(
-                  '${weight.toStringAsFixed(3)} kg',
-                  style: TextStyle(fontSize: 64, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: stable ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24)),
-                ),
-                const SizedBox(height: 8),
-                StatusChip(!hasLoad ? 'NO LOAD' : (stable ? 'STABLE' : 'SETTLING…'), stable && hasLoad ? LgColors.running : LgColors.warning),
-                if (hasLoad) ...[
-                  const SizedBox(height: 8),
-                  Text('Variance ${variance.toStringAsFixed(3)}%',
-                      style: TextStyle(fontSize: 20, color: inTol ? const Color(0xFF4ADE80) : const Color(0xFFF87171))),
-                  if (!inTol) const Text('OUT OF TOLERANCE — supervisor override required', style: TextStyle(color: Color(0xFFF87171))),
-                ],
-              ]),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (perms.productionFloor)
-          Row(children: [
-            Expanded(child: OutlinedButton.icon(
-              onPressed: _busy ? null : _placeLoad,
-              icon: const Icon(Icons.inventory_2),
-              label: const Text('Place material (simulator)'),
-            )),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 2,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 64)),
-                onPressed: _busy || !stable || !hasLoad ? null : () => _capture(),
-                icon: const Icon(Icons.scale),
-                label: const Text('CAPTURE WEIGHT', style: TextStyle(fontSize: 20)),
+      child: Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${weight.toStringAsFixed(3)} kg',
+              style: TextStyle(
+                fontSize: 64,
+                fontWeight: FontWeight.w600,
+                // Tabular digits keep the readout from jittering while the scale settles.
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: stable ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24),
               ),
             ),
-          ]),
-      ]),
+          ),
+          const SizedBox(height: 8),
+          StatusChip(!hasLoad ? 'NO LOAD' : (stable ? 'STABLE' : 'SETTLING…'), stable && hasLoad ? LgColors.running : LgColors.warning),
+          if (hasLoad) ...[
+            const SizedBox(height: 8),
+            Text('Variance ${variance.toStringAsFixed(3)}%',
+                style: TextStyle(fontSize: 20, color: inTol ? const Color(0xFF4ADE80) : const Color(0xFFF87171))),
+            if (!inTol)
+              const Text('OUT OF TOLERANCE — supervisor override required',
+                  textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFF87171))),
+          ],
+        ]),
+      ),
     );
+
+    final place = OutlinedButton.icon(
+      onPressed: _busy ? null : _placeLoad,
+      icon: const Icon(Icons.inventory_2_outlined),
+      label: const Text('Place material (simulator)', textAlign: TextAlign.center),
+    );
+    final capture = FilledButton.icon(
+      style: FilledButton.styleFrom(minimumSize: const Size(0, 60)),
+      onPressed: _busy || !stable || !hasLoad ? null : () => _capture(),
+      icon: const Icon(Icons.scale),
+      label: const FittedBox(fit: BoxFit.scaleDown, child: Text('CAPTURE WEIGHT', style: TextStyle(fontSize: 18))),
+    );
+
+    return LayoutBuilder(builder: (context, c) {
+      final narrow = c.maxWidth < 520;
+      final buttons = !perms.productionFloor
+          ? const SizedBox.shrink()
+          : narrow
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [capture, const SizedBox(height: 10), place])
+              : Row(children: [Expanded(child: place), const SizedBox(width: 12), Expanded(flex: 2, child: capture)]);
+      final header = [
+        Text('${b.orderNumber} · ${b.productName}',
+            maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 2),
+        Text('${b.machineCode} · target ${b.targetWeightKg.toStringAsFixed(3)} kg · tolerance ±${b.tolerancePct}%',
+            style: const TextStyle(color: LgColors.inkSoft)),
+        const SizedBox(height: 16),
+      ];
+      // Short panes (phones, landscape tablets): scroll with a fixed-height display instead of squeezing it.
+      if (c.maxHeight < 520) {
+        return ListView(padding: const EdgeInsets.all(16), children: [
+          ...header,
+          SizedBox(height: 220, child: display),
+          const SizedBox(height: 14),
+          buttons,
+        ]);
+      }
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ...header,
+          Expanded(child: display),
+          const SizedBox(height: 14),
+          buttons,
+        ]),
+      );
+    });
   }
 }
 
