@@ -104,9 +104,9 @@ void main() {
       }
     }
 
-    Widget app(UserRole role, Widget home) => ProviderScope(
+    Widget app(UserRole role, Widget home, {bool idle = false}) => ProviderScope(
           key: UniqueKey(),
-          overrides: overridesFor(role),
+          overrides: idle ? idleOverridesFor(role) : overridesFor(role),
           child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: home),
         );
 
@@ -115,6 +115,7 @@ void main() {
       for (final p in pages.entries) {
         await render('${p.key.toLowerCase()}-${s.key}', app(p.value, HomeShell(initialPage: p.key)), s.value);
       }
+      await render('dashboard-idle-${s.key}', app(UserRole.Admin, const HomeShell(initialPage: 'Dashboard'), idle: true), s.value);
       // Detail panes with a selection.
       await render('qc-form-${s.key}', app(UserRole.QcInspector, const HomeShell(initialPage: 'QC')), s.value, interact: () async {
         await tester.tap(find.text('LOT-20261130-L01-0004').first);
