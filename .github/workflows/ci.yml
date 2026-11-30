@@ -57,6 +57,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle # fewer Maven Central downloads (avoids HTTP 429 rate limits)
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
