@@ -64,6 +64,8 @@ with the debug key until you configure a release keystore.
 | `release` | tag `v*` or manual run | GitHub Release with `lineguard-mes-windows.zip` (HTTPS server from the `LINEGUARD_API` repo variable), `lineguard-mes-windows-localdemo.zip` (talks to `http://localhost:5080`) and `lineguard-qc-android.apk` |
 | `pages` | push to `main` | Web test build at https://zee7x.github.io/LineGuard-MES/ |
 
+Builds point to the hosted test API `https://lineguard-api-9bgq.onrender.com` (Render + Neon) unless the `LINEGUARD_API` repository variable overrides it.
+
 **Testing locally with the `.exe`:** download `lineguard-api-windows-demo.zip` from the
 [backend releases](https://github.com/Zee7X/LineGuard-MES-BE/releases) and run `run-demo.cmd` (API + SQLite file
 database, nothing to install). Then extract `lineguard-mes-windows-localdemo.zip` and start `lineguard_mes.exe`.
