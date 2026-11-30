@@ -42,7 +42,7 @@ class _QcPageState extends ConsumerState<QcPage> {
     final online = ref.watch(hubStatusProvider).value == HubStatus.connected;
     final canRelease = ref.watch(permissionsProvider).qcRelease;
 
-    final queue = ListView(padding: const EdgeInsets.all(8), children: [
+    final queue = ListView(padding: EdgeInsets.zero, children: [
       if (drafts.isNotEmpty)
         Card(
           color: LgColors.warning.withValues(alpha: 0.15),
@@ -98,7 +98,7 @@ class _QcPageState extends ConsumerState<QcPage> {
     ]);
 
     final form = _selected == null
-        ? const Center(child: Text('Select a batch to inspect'))
+        ? const EmptyPane(icon: Icons.science_outlined, title: 'Select a batch to inspect', subtitle: 'Batches appear here in real time after weighing. Enter results and sign the decision.')
         : _InspectionForm(
             key: ValueKey('${_selected!.batch.id}-${_draft?.id}'),
             item: _selected!,
@@ -111,8 +111,8 @@ class _QcPageState extends ConsumerState<QcPage> {
           );
 
     return LayoutBuilder(builder: (context, c) => c.maxWidth > 900
-        ? Row(children: [SizedBox(width: 420, child: queue), const VerticalDivider(width: 1), Expanded(child: form)])
-        : (_selected == null ? queue : form));
+        ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [SizedBox(width: 420, child: queue), const SizedBox(width: 14), Expanded(child: PanelCard(child: form))])
+        : (_selected == null ? queue : PanelCard(child: form)));
   }
 }
 
@@ -260,7 +260,7 @@ class _InspectionFormState extends ConsumerState<_InspectionForm> {
           },
         ),
         const SizedBox(height: 8),
-        const Text('PASS and REJECT are final: the batch becomes read-only after signing.', style: TextStyle(color: Colors.white60)),
+        const Text('PASS and REJECT are final: the batch becomes read-only after signing.', style: TextStyle(color: LgColors.inkSoft)),
         const SizedBox(height: 16),
         if (widget.canRelease)
           Row(children: [

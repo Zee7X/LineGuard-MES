@@ -40,19 +40,20 @@ class LiveChart extends StatelessWidget {
     final current = samples.isEmpty ? null : value(samples.last);
     final over = current != null && current > limit;
 
-    return Card(
+    return DecoratedBox(
+      decoration: BoxDecoration(color: LgColors.surfaceMuted, borderRadius: BorderRadius.circular(18)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 12, 16, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+            Padding(padding: const EdgeInsets.only(left: 8), child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
             const Spacer(),
             Text(
               current == null ? '--' : '${current.toStringAsFixed(2)} $unit',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: over ? LgColors.fault : null),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: over ? LgColors.fault : LgColors.ink),
             ),
             const SizedBox(width: 8),
-            Text('limit ${limit.toStringAsFixed(1)} $unit', style: const TextStyle(fontSize: 12, color: Colors.white60)),
+            Text('limit ${limit.toStringAsFixed(1)} $unit', style: const TextStyle(fontSize: 12, color: LgColors.inkSoft)),
           ]),
           const SizedBox(height: 8),
           Expanded(
@@ -64,7 +65,7 @@ class LiveChart extends StatelessWidget {
                 minY: minY - pad,
                 maxY: maxY + pad,
                 clipData: const FlClipData.all(),
-                gridData: const FlGridData(drawVerticalLine: false),
+                gridData: FlGridData(drawVerticalLine: false, getDrawingHorizontalLine: (_) => const FlLine(color: LgColors.line, strokeWidth: 1)),
                 borderData: FlBorderData(show: false),
                 lineTouchData: const LineTouchData(enabled: false),
                 titlesData: FlTitlesData(
@@ -75,14 +76,14 @@ class LiveChart extends StatelessWidget {
                       showTitles: true,
                       interval: 15,
                       reservedSize: 22,
-                      getTitlesWidget: (v, _) => Text('${v.toInt()}s', style: const TextStyle(fontSize: 10)),
+                      getTitlesWidget: (v, _) => Text('${v.toInt()}s', style: const TextStyle(fontSize: 10, color: LgColors.inkSoft)),
                     ),
                   ),
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 44,
-                      getTitlesWidget: (v, meta) => Text(meta.formattedValue, style: const TextStyle(fontSize: 10)),
+                      getTitlesWidget: (v, meta) => Text(meta.formattedValue, style: const TextStyle(fontSize: 10, color: LgColors.inkSoft)),
                     ),
                   ),
                 ),
@@ -98,7 +99,8 @@ class LiveChart extends StatelessWidget {
                 lineBarsData: [
                   LineChartBarData(
                     spots: spots,
-                    isCurved: false,
+                    isCurved: true,
+                    curveSmoothness: 0.2,
                     color: color,
                     barWidth: 2,
                     dotData: const FlDotData(show: false),
@@ -130,7 +132,7 @@ class OeeGauge extends StatelessWidget {
         width: size,
         height: size,
         child: Stack(alignment: Alignment.center, children: [
-          SizedBox.expand(child: CircularProgressIndicator(value: v, strokeWidth: 8, color: color, backgroundColor: Colors.white12)),
+          SizedBox.expand(child: CircularProgressIndicator(value: v, strokeWidth: 8, color: color, backgroundColor: LgColors.line)),
           Text('${(v * 100).toStringAsFixed(0)}%', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         ]),
       ),

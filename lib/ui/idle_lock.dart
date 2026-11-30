@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'theme.dart';
 
 import '../core/api/api_client.dart';
 import '../core/api/lineguard_api.dart';
@@ -121,7 +122,7 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
     return Material(
-      color: Colors.black.withValues(alpha: 0.92),
+      color: LgColors.background.withValues(alpha: 0.97),
       child: Center(
         child: SizedBox(
           width: 380,

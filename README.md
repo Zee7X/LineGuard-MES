@@ -6,6 +6,17 @@ Shop-floor HMI (Windows desktop `.exe`) and QC tablet app (Android) for LineGuar
 Built with Flutter 3.50 (Dart 3.14), Riverpod 3, Dio, `signalr_netcore`, `fl_chart`, `flutter_secure_storage`
 and `drift`.
 
+## Screenshots
+
+Light "bento" design (Outfit font bundled offline): floating icon sidebar on desktop/tablet, bottom bar on phones.
+
+| Desktop HMI | Tablet | Phone |
+| --- | --- | --- |
+| ![Dashboard desktop](docs/screenshots/dashboard-desktop.png) | ![Dashboard tablet](docs/screenshots/dashboard-tablet.png) | ![Dashboard phone](docs/screenshots/dashboard-phone.png) |
+| ![Login](docs/screenshots/login-desktop.png) | ![QC tablet](docs/screenshots/qc-tablet.png) | |
+
+Regenerate with `SCREENSHOTS_DIR=build/screenshots flutter test test/screenshot_test.dart` (sample data, no backend).
+
 ## Features
 
 | Module | What the app does |

@@ -65,7 +65,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
   @override
   Widget build(BuildContext context) {
     final report = ref.watch(shiftReportProvider(_key));
-    return ListView(padding: const EdgeInsets.all(8), children: [
+    return ListView(padding: EdgeInsets.zero, children: [
       Card(
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -164,7 +164,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: const TextStyle(color: Colors.white60)),
+              Text(label, style: const TextStyle(color: LgColors.inkSoft)),
               Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color)),
             ]),
           ),

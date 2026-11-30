@@ -32,7 +32,7 @@ void main() {
     expect(find.text('LineGuard MES'), findsOneWidget);
     expect(find.text('Employee ID / Badge'), findsOneWidget);
 
-    await tester.tap(find.text('Sign in'));
+    await tester.tap(find.text('Sign in').last); // title + button share the label
     await tester.pumpAndSettle();
     expect(find.text('Required'), findsNWidgets(2));
   });

@@ -61,7 +61,7 @@ class _UsersTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final users = ref.watch(usersProvider);
-    return ListView(padding: const EdgeInsets.all(8), children: [
+    return ListView(padding: EdgeInsets.zero, children: [
       SectionTitle('Users', trailing: FilledButton.icon(onPressed: () => _edit(context, ref), icon: const Icon(Icons.person_add), label: const Text('Add user'))),
       AsyncBody(
         value: users,
@@ -204,7 +204,7 @@ class _MachinesTab extends ConsumerWidget {
     final machines = ref.watch(machinesProvider);
     return AsyncBody(
       value: machines,
-      builder: (list) => ListView(padding: const EdgeInsets.all(8), children: [
+      builder: (list) => ListView(padding: EdgeInsets.zero, children: [
         for (final o in list)
           Card(
             child: ListTile(

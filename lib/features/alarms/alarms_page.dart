@@ -23,7 +23,7 @@ class AlarmsPage extends ConsumerWidget {
     final history = ref.watch(alarmHistoryProvider);
     final canAck = ref.watch(permissionsProvider).productionFloor;
 
-    return ListView(padding: const EdgeInsets.all(8), children: [
+    return ListView(padding: EdgeInsets.zero, children: [
       SectionTitle('Active alarms (unacknowledged)',
           trailing: IconButton(onPressed: () => ref.invalidate(activeAlertsProvider), icon: const Icon(Icons.refresh))),
       AsyncBody(
@@ -46,40 +46,6 @@ class AlarmTile extends ConsumerWidget {
   final AlertEvent alert;
   final bool canAck;
 
-  Future<void> _ack(BuildContext context, WidgetRef ref) async {
-    final ctrl = TextEditingController();
-    final key = GlobalKey<FormState>();
-    final notes = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Acknowledge ${alert.machineCode} ${alert.metricName}'),
-        content: Form(
-          key: key,
-          child: TextFormField(
-            controller: ctrl,
-            autofocus: true,
-            maxLength: 500,
-            maxLines: 3,
-            decoration: const InputDecoration(labelText: 'Initial action taken'),
-            validator: (v) => (v == null || v.trim().length < 3) ? 'Describe the action taken' : null,
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () {
-            if (key.currentState!.validate()) Navigator.pop(ctx, ctrl.text.trim());
-          }, child: const Text('Acknowledge')),
-        ],
-      ),
-    );
-    if (notes == null) return;
-    try {
-      await ref.read(activeAlertsProvider.notifier).acknowledge(alert.id, notes);
-    } catch (e) {
-      if (context.mounted) showError(context, e);
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final color = LgColors.forSeverity(alert.severity);
@@ -94,10 +60,45 @@ class AlarmTile extends ConsumerWidget {
           StatusChip(alert.severity.name, color),
           if (canAck && !alert.isAcknowledged) ...[
             const SizedBox(width: 8),
-            FilledButton(onPressed: () => _ack(context, ref), child: const Text('Acknowledge')),
+            FilledButton(onPressed: () => acknowledgeAlert(context, ref, alert), child: const Text('Acknowledge')),
           ],
         ]),
       ),
     );
+  }
+}
+
+/// Acknowledge dialog with mandatory initial-action notes (FR-3.3). Shared by the alarms page and dashboard.
+Future<void> acknowledgeAlert(BuildContext context, WidgetRef ref, AlertEvent alert) async {
+  final ctrl = TextEditingController();
+  final key = GlobalKey<FormState>();
+  final notes = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('Acknowledge ${alert.machineCode} ${alert.metricName}'),
+      content: Form(
+        key: key,
+        child: TextFormField(
+          controller: ctrl,
+          autofocus: true,
+          maxLength: 500,
+          maxLines: 3,
+          decoration: const InputDecoration(labelText: 'Initial action taken'),
+          validator: (v) => (v == null || v.trim().length < 3) ? 'Describe the action taken' : null,
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        FilledButton(onPressed: () {
+          if (key.currentState!.validate()) Navigator.pop(ctx, ctrl.text.trim());
+        }, child: const Text('Acknowledge')),
+      ],
+    ),
+  );
+  if (notes == null) return;
+  try {
+    await ref.read(activeAlertsProvider.notifier).acknowledge(alert.id, notes);
+  } catch (e) {
+    if (context.mounted) showError(context, e);
   }
 }

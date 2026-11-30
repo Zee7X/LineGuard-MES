@@ -72,6 +72,19 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Outfit (SIL Open Font License, see assets/fonts/OFL.txt) bundled so the HMI works fully offline.
+  fonts:
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-400.ttf
+          weight: 400
+        - asset: assets/fonts/Outfit-500.ttf
+          weight: 500
+        - asset: assets/fonts/Outfit-600.ttf
+          weight: 600
+        - asset: assets/fonts/Outfit-700.ttf
+          weight: 700
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
